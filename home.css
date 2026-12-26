@@ -161,7 +161,7 @@
 }
 .home-chip:active { transform: scale(0.92); }
 .home-chip[data-status="solved"]  { background: var(--text-input); color: #fff; }
-.home-chip[data-status="timeout"] { background: var(--conflict); color: #fff; }
+.home-chip[data-status="failed"] { background: var(--conflict); color: #fff; }
 .home-chip[data-status="playing"] { background: var(--playing-bg); color: var(--playing-text); box-shadow: inset 0 0 0 2px var(--playing-text); }
 
 /* ── 플레이 비율 · 최근 1주 ── */

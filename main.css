@@ -1,0 +1,509 @@
+/* main.css — 허브(index.html) 화면: 카드 · 슬라이드 · 지난 퍼즐 · 통계. 홈 카드는 home.css, 농장은 DailyFarmingGame/farm.css */
+/* 색·카드 모양은 게임들의 랜딩 화면(style.css)과 같게 맞춘다 */
+:root {
+  --conflict:            #e53e3e;
+  --text-given:          #232733;
+  --text-given-rgb:      35, 39, 51;
+  --text-input:          #2f9e60;
+  --text-sel:            #1e6b41;
+  --cell-selected:       #d3ecdc;
+  --bg-page:             #ffffff;
+  --landing-gradient:    linear-gradient(160deg, #eef4f0, #ffffff 60%);
+  --glass-rgb:           255, 255, 255;
+  --surface-solid:       #ffffff;
+  --surface-solid-hover: #f5f6f8;
+  --surface-1:           #f0f1f4;
+  --surface-1-hover:     #e6e7ec;
+  --surface-danger:      #fff1f1;
+  --playing-bg:          #fff3d6;
+  --playing-text:        #a9791d;
+}
+[data-theme="dark"] {
+  color-scheme: dark;
+  --conflict:            #f0655f;
+  --text-given:          #e4e6ea;
+  --text-given-rgb:      228, 230, 234;
+  --text-input:          #4cc47f;
+  --text-sel:            #86e6b3;
+  --cell-selected:       #234534;
+  --bg-page:             #14161c;
+  --landing-gradient:    linear-gradient(160deg, #182420, #14161c 60%);
+  --glass-rgb:           24, 27, 34;
+  --surface-solid:       #1c1f27;
+  --surface-solid-hover: #262a35;
+  --surface-1:           #262a35;
+  --surface-1-hover:     #303543;
+  --surface-danger:      #3a2226;
+  --playing-bg:          #3a3320;
+  --playing-text:        #e0b24c;
+}
+
+* { box-sizing: border-box; scrollbar-width: none; -ms-overflow-style: none; }
+*::-webkit-scrollbar { width: 0; height: 0; display: none; }
+html, body {
+  height: 100%;
+  margin: 0;
+  overflow: hidden;
+  background: var(--bg-page);
+  font-family: 'Inter', system-ui, sans-serif;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+body { background: var(--landing-gradient); }
+
+/* ── 가로 스와이프 트랙 ── */
+.hub-track {
+  display: flex;
+  height: 100%;
+  overflow-x: auto;
+  overflow-y: hidden;
+  scroll-snap-type: x mandatory;
+  overscroll-behavior-x: contain;
+}
+.hub-slide {
+  flex: 0 0 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  scroll-snap-align: center;
+  scroll-snap-stop: always;
+  padding: 16px 16px 56px;
+  padding-top: calc(16px + env(safe-area-inset-top, 0px));
+  padding-bottom: calc(56px + env(safe-area-inset-bottom, 0px));
+}
+
+/* ── 게임 카드 (= 각 게임의 랜딩 카드) ── */
+/* 카드 안은 스크롤하지 않는다 — 화면이 낮으면 아래 @media (max-height) 에서 여백·크기를 줄여 한 화면에 맞춘다 */
+.landing-card {
+  width: min(340px, calc(100vw - 32px));
+  flex-shrink: 0;
+  padding: 48px 36px 40px;
+  border-radius: 28px;
+  background: rgba(var(--glass-rgb), 0.75);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  border: 1px solid rgba(var(--glass-rgb), 0.6);
+  box-shadow: 0 24px 60px rgba(20, 24, 40, 0.18);
+  text-align: center;
+}
+.landing-title {
+  margin: 0 0 32px;
+  font-family: 'Outfit', 'Inter', sans-serif;
+  font-size: 26px;
+  font-weight: 700;
+  color: var(--text-given);
+  /* 긴 제목(데일리 흑백 지뢰찾기)이 단어 중간에서 끊기지 않게, 두 줄이면 고르게 */
+  word-break: keep-all;
+  text-wrap: balance;
+}
+.landing-title-icon { font-size: 0.9em; margin-right: 2px; }
+.landing-date {
+  margin: -20px 0 24px;
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  color: rgba(var(--text-given-rgb), 0.55);
+}
+.landing-stack { display: flex; flex-direction: column; gap: 14px; }
+
+.daily-cards { display: flex; flex-direction: column; gap: 12px; }
+.daily-card {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 3px;
+  padding: 16px 18px;
+  border: 1px solid rgba(var(--glass-rgb), 0.6);
+  border-radius: 16px;
+  background: var(--surface-solid);
+  text-align: left;
+  text-decoration: none;
+  box-shadow: 0 2px 6px rgba(20, 24, 40, 0.08);
+  transition: transform 0.08s ease, box-shadow 0.15s ease, background 0.15s ease;
+}
+.daily-card:hover { background: var(--surface-solid-hover); box-shadow: 0 6px 16px rgba(20, 24, 40, 0.16); }
+.daily-card:active { transform: scale(0.98); }
+.daily-card-name {
+  font-family: 'Outfit', 'Inter', sans-serif;
+  font-size: 17px;
+  font-weight: 700;
+  color: var(--text-given);
+}
+.daily-card-desc { font-size: 12px; color: rgba(var(--text-given-rgb), 0.55); }
+.daily-card-status {
+  margin-top: 6px;
+  font-size: 12px;
+  font-weight: 700;
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: var(--surface-1);
+  color: rgba(var(--text-given-rgb), 0.6);
+}
+.daily-card-status[data-status="solved"]  { background: var(--cell-selected); color: var(--text-sel); }
+.daily-card-status[data-status="failed"] { background: var(--surface-danger); color: var(--conflict); }
+.daily-card-status[data-status="playing"] { background: var(--playing-bg); color: var(--playing-text); }
+/* 카드가 3개인 게임(워드십) — 상태 배지를 이름 오른쪽으로 올려 한 줄을 아낀다 */
+.daily-cards.is-compact .daily-card { display: grid; grid-template-columns: 1fr auto; align-items: center; column-gap: 10px; }
+.daily-cards.is-compact .daily-card-desc { grid-column: 1 / -1; }
+.daily-cards.is-compact .daily-card-status { grid-column: 2; grid-row: 1; margin-top: 0; white-space: nowrap; }
+
+.landing-row { display: flex; gap: 10px; }
+.landing-btn {
+  flex: 1;
+  min-width: 0;
+  height: 56px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 16px;
+  background: var(--surface-1);
+  color: var(--text-given);
+  font-family: 'Outfit', 'Inter', sans-serif;
+  font-size: 16px;
+  font-weight: 700;
+  text-decoration: none;
+  border: none;
+  cursor: pointer;
+  box-shadow: 0 2px 6px rgba(20, 24, 40, 0.08);
+  transition: transform 0.08s ease, background 0.15s ease, box-shadow 0.15s ease;
+}
+.landing-btn:hover { background: var(--surface-1-hover); box-shadow: 0 4px 10px rgba(20, 24, 40, 0.14); }
+.landing-btn:active { transform: scale(0.97); }
+
+.landing-mini-actions { display: flex; gap: 6px; margin-top: 6px; }
+.landing-mini-btn {
+  flex: 1;
+  height: 38px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: none;
+  border-radius: 12px;
+  background: transparent;
+  color: rgba(var(--text-given-rgb), 0.6);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  text-decoration: none;
+  cursor: pointer;
+  transition: background 0.15s ease;
+}
+.landing-mini-btn:hover { background: var(--surface-1); color: var(--text-given); }
+
+.landing-footer {
+  margin: 28px 0 0;
+  font-size: 11px;
+  color: rgba(var(--text-given-rgb), 0.4);
+}
+.landing-footer a { color: inherit; text-decoration: none; }
+.landing-footer a:hover { color: rgba(var(--text-given-rgb), 0.7); text-decoration: underline; }
+
+/* ── 카드 안 하위 화면(지난 퍼즐 · 자유 연습 · 통계) — 같은 카드 안에서 메인과 바꿔 보여 준다 ── */
+.landing-card { position: relative; }
+/* 카드 폭은 그대로 — 안쪽 여백만 줄여 달력 칸을 넓힌다 */
+.landing-card.is-sub { padding-left: 22px; padding-right: 22px; }
+.is-sub .landing-footer { display: none; }
+.is-sub .landing-date { display: none; }
+.is-sub .landing-title { margin-bottom: 20px; }
+.landing-stack[hidden], .hub-back[hidden] { display: none; }
+.hub-back {
+  position: absolute;
+  top: 14px;
+  left: 16px;
+  padding: 6px 10px;
+  border: none;
+  border-radius: 10px;
+  background: transparent;
+  color: rgba(var(--text-given-rgb), 0.55);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.15s ease;
+}
+.hub-back:hover { background: var(--surface-1); color: var(--text-given); }
+
+.sub-stack { gap: 11px; }
+.archive-note { margin: 0; font-size: 12px; color: rgba(var(--text-given-rgb), 0.55); }
+.mode-tabs { display: flex; gap: 6px; }
+.mode-tab {
+  flex: 1;
+  height: 36px;
+  border: none;
+  border-radius: 10px;
+  background: var(--surface-1);
+  color: rgba(var(--text-given-rgb), 0.6);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.mode-tab.active { background: var(--text-input); color: #fff; }
+.archive-error { margin: 0; font-size: 12px; color: var(--conflict); }
+.archive-error:empty { display: none; }
+.primary-btn {
+  flex: none;
+  height: 46px;
+  margin-top: 4px;
+  border: none;
+  background: var(--text-input);
+  color: #fff;
+  font-size: 15px;
+  cursor: pointer;
+}
+.primary-btn:hover { background: var(--text-sel); }
+.primary-btn:disabled { opacity: 0.4; cursor: default; background: var(--text-input); }
+
+.daily-cal-nav { display: flex; align-items: center; justify-content: center; gap: 10px; margin-bottom: 4px; }
+.daily-cal-title {
+  margin: 0;
+  min-width: 92px;
+  font-family: 'Outfit', 'Inter', sans-serif;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--text-given);
+}
+.daily-cal-arrow {
+  width: 24px;
+  height: 24px;
+  border: none;
+  border-radius: 8px;
+  background: var(--surface-1);
+  color: rgba(var(--text-given-rgb), 0.7);
+  font-size: 15px;
+  line-height: 1;
+  cursor: pointer;
+}
+.daily-cal-arrow:hover { background: rgba(var(--text-given-rgb), 0.1); color: var(--text-given); }
+.daily-cal-arrow:disabled { opacity: 0.3; cursor: default; }
+
+.cal-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 3px; }
+.cal-head { margin-bottom: 3px; }
+.cal-dow { padding: 1px 0; font-size: 10px; font-weight: 700; color: rgba(var(--text-given-rgb), 0.4); }
+.cal-cell {
+  position: relative;
+  aspect-ratio: 1 / 1;
+  border-radius: 6px;
+  background: var(--surface-1);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.cal-cell--blank    { background: transparent; }
+.cal-cell--miss     { background: rgba(var(--text-given-rgb), 0.06); }
+.cal-cell--future   { opacity: 0.3; }
+.cal-cell--locked   { opacity: 0.3; } /* 첫 퍼즐 이전 — 퍼즐 자체가 없는 날 */
+.cal-cell--today    { box-shadow: inset 0 0 0 2px hsl(145 60% 28%); }
+.cal-cell--solved   { background: var(--text-input); }
+.cal-cell--fail     { background: var(--conflict); }
+.cal-cell--pickable { cursor: pointer; }
+.cal-cell--pickable:hover { box-shadow: inset 0 0 0 2px rgba(var(--text-given-rgb), 0.3); }
+.cal-cell--picked, .cal-cell--picked.cal-cell--today { box-shadow: inset 0 0 0 3px var(--text-input); }
+.cal-day {
+  position: absolute;
+  top: 2px;
+  left: 4px;
+  font-size: 8px;
+  font-weight: 700;
+  line-height: 1;
+  color: rgba(var(--text-given-rgb), 0.4);
+}
+.cal-cell--filled .cal-day { color: rgba(255, 255, 255, 0.75); }
+.cal-val { font-size: 9px; font-weight: 800; color: #fff; font-variant-numeric: tabular-nums; letter-spacing: -0.03em; }
+
+/* ── 자유 연습 모드 고르기 (카드 안) ── */
+.sub-title {
+  margin: 0;
+  font-family: 'Outfit', 'Inter', sans-serif;
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--text-given);
+}
+
+/* ── 통계 (카드 안) — 게임 통계창과 같은 내용 ── */
+.stats-numbers { display: flex; }
+.stats-num { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 2px; }
+.stats-num strong {
+  font-family: 'Outfit', 'Inter', sans-serif;
+  font-size: 22px;
+  font-weight: 700;
+  line-height: 1.1;
+  color: var(--text-given);
+  font-variant-numeric: tabular-nums;
+}
+.stats-num span { font-size: 10px; color: rgba(var(--text-given-rgb), 0.55); }
+.stats-seg { display: flex; gap: 4px; padding: 3px; border-radius: 10px; background: var(--surface-1); }
+.stats-seg button {
+  flex: 1;
+  height: 26px;
+  border: none;
+  border-radius: 8px;
+  background: transparent;
+  color: rgba(var(--text-given-rgb), 0.6);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.stats-seg button.active { background: var(--surface-solid); color: var(--text-given); box-shadow: 0 1px 3px rgba(20, 24, 40, 0.12); }
+.stats-pane { display: flex; flex-direction: column; gap: 6px; }
+.stats-pane[hidden] { display: none; }
+.stats-stack .cal-cell { aspect-ratio: 5 / 4; }
+.stats-stack .daily-cal-nav { position: relative; }
+.cal-share-row { position: absolute; right: 0; top: 50%; transform: translateY(-50%); display: flex; align-items: center; gap: 6px; }
+.mini-share {
+  padding: 4px 8px;
+  border: none;
+  border-radius: 8px;
+  background: var(--surface-1);
+  color: rgba(var(--text-given-rgb), 0.7);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.mini-share:hover { background: var(--surface-1-hover); color: var(--text-given); }
+.share-note { font-size: 11px; font-weight: 600; color: var(--text-input); }
+.share-note[data-tone="info"]  { color: rgba(var(--text-given-rgb), 0.6); }
+.share-note[data-tone="error"] { color: var(--conflict); }
+.stats-note { margin: 0; font-size: 12px; }
+.cal-share-row .share-note { position: absolute; right: 0; top: calc(100% + 2px); white-space: nowrap; }
+.share-note:empty { display: none; }
+.dist-title { margin: 0 0 2px; font-size: 12px; font-weight: 700; color: rgba(var(--text-given-rgb), 0.7); text-align: left; }
+.dist-row { display: grid; grid-template-columns: 62px 1fr 24px; align-items: center; gap: 6px; font-size: 11px; }
+.dist-label { text-align: left; white-space: nowrap; color: rgba(var(--text-given-rgb), 0.6); }
+.dist-track { height: 14px; border-radius: 4px; background: var(--surface-1); overflow: hidden; }
+.dist-fill { display: block; height: 100%; min-width: 2px; border-radius: 4px; background: var(--text-input); }
+.dist-fill.fail { background: var(--conflict); }
+.dist-count { text-align: right; font-weight: 700; color: rgba(var(--text-given-rgb), 0.7); font-variant-numeric: tabular-nums; }
+.stats-footer { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.stats-next { display: flex; flex-direction: column; align-items: flex-start; font-size: 10px; color: rgba(var(--text-given-rgb), 0.55); }
+.stats-next strong {
+  font-family: 'Outfit', 'Inter', sans-serif;
+  font-size: 16px;
+  color: var(--text-given);
+  font-variant-numeric: tabular-nums;
+}
+.stats-share { flex: none; width: auto; height: 40px; margin: 0; padding: 0 22px; }
+
+/* ── 하단 점 (몇 번째 게임인지) ── */
+.hub-dots {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: calc(18px + env(safe-area-inset-bottom, 0px));
+  display: flex;
+  justify-content: center;
+  gap: 4px;
+}
+.hub-dot {
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: none;
+  background: transparent;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.hub-dot::before {
+  content: '';
+  width: 8px;
+  height: 8px;
+  border-radius: 999px;
+  background: rgba(var(--text-given-rgb), 0.22);
+  transition: width 0.2s ease, background 0.2s ease;
+}
+.hub-dot[aria-current="true"]::before { width: 22px; background: var(--text-input); }
+
+/* ── 좌우 화살표 — 마우스 환경에서만 ── */
+.hub-arrow {
+  position: fixed;
+  top: 50%;
+  width: 44px;
+  height: 44px;
+  margin-top: -22px;
+  border: none;
+  border-radius: 999px;
+  background: rgba(var(--glass-rgb), 0.75);
+  color: rgba(var(--text-given-rgb), 0.7);
+  box-shadow: 0 4px 14px rgba(20, 24, 40, 0.14);
+  font-size: 24px;
+  line-height: 1;
+  cursor: pointer;
+  display: none;
+}
+.hub-arrow:hover { color: var(--text-given); }
+.hub-arrow:disabled { opacity: 0; pointer-events: none; }
+.hub-arrow-prev { left: max(16px, calc(50% - 250px)); }
+.hub-arrow-next { right: max(16px, calc(50% - 250px)); }
+@media (hover: hover) and (pointer: fine) and (min-width: 520px) {
+  .hub-arrow { display: block; }
+}
+
+/* ── 낮은 화면: 카드가 스크롤 없이 들어가도록 여백·크기를 줄인다 ── */
+@media (max-height: 680px) {
+  .hub-slide {
+    padding-top: calc(10px + env(safe-area-inset-top, 0px));
+    padding-bottom: calc(44px + env(safe-area-inset-bottom, 0px));
+  }
+  .hub-dots { bottom: calc(8px + env(safe-area-inset-bottom, 0px)); }
+  .landing-card { padding: 30px 28px 24px; border-radius: 24px; }
+  .landing-title { margin-bottom: 24px; font-size: 24px; }
+  .landing-date { margin: -16px 0 18px; }
+  .landing-stack { gap: 12px; }
+  .daily-cards { gap: 10px; }
+  .daily-card { padding: 12px 16px; }
+  .landing-btn { height: 48px; }
+  .landing-mini-actions { margin-top: 0; }
+  .landing-footer { margin-top: 14px; }
+  .landing-card.is-sub { padding-top: 44px; } /* ‹ 뒤로 와 제목이 겹치지 않게 */
+  .sub-stack { gap: 9px; }
+  .mode-tab { height: 32px; }
+  .is-sub .cal-cell { aspect-ratio: 6 / 5; }
+  .stats-stack .cal-cell { aspect-ratio: 3 / 2; }
+  .stats-num strong { font-size: 20px; }
+}
+@media (max-height: 560px) {
+  .hub-slide {
+    padding-top: calc(8px + env(safe-area-inset-top, 0px));
+    padding-bottom: calc(38px + env(safe-area-inset-bottom, 0px));
+  }
+  .hub-dots { bottom: calc(4px + env(safe-area-inset-bottom, 0px)); }
+  .landing-card { padding: 24px 24px 18px; border-radius: 20px; }
+  .landing-title { margin-bottom: 18px; font-size: 22px; }
+  .landing-date { margin: -8px 0 12px; font-size: 12px; }
+  .landing-stack { gap: 8px; }
+  .daily-cards { gap: 8px; }
+  .daily-card { padding: 10px 14px; gap: 1px; }
+  .daily-card-name { font-size: 15px; }
+  .daily-card-desc { font-size: 11px; }
+  .daily-card-status { margin-top: 3px; padding: 2px 8px; font-size: 11px; }
+  .landing-btn { height: 40px; font-size: 15px; border-radius: 12px; }
+  .landing-mini-btn { height: 30px; }
+  .landing-footer { display: none; }
+  /* 지난 퍼즐: 달력이 6줄인 달도 들어가도록 */
+  .sub-stack { gap: 8px; }
+  .is-sub .archive-note { display: none; }
+  .mode-tab { height: 32px; }
+  .is-sub .cal-cell { aspect-ratio: 5 / 4; }
+  .landing-card.is-sub { padding-top: 40px; }
+  .primary-btn { height: 40px; margin-top: 2px; }
+  .is-sub .landing-title { margin-bottom: 12px; font-size: 20px; }
+  .stats-stack .cal-cell { aspect-ratio: 2 / 1; }
+  .stats-stack .cal-val { display: none; } /* 칸이 낮아 숫자 대신 색만 */
+  .stats-num strong { font-size: 18px; }
+  .stats-seg button { height: 24px; }
+  .dist-track { height: 10px; }
+  .stats-stack .stats-pane { gap: 3px; }
+  .stats-stack .mode-tab { height: 28px; }
+  .dist-row { font-size: 10px; }
+  .stats-share { height: 36px; }
+}
+/* 그래도 넘치는 극단적인 경우(가로 모드 등)만 카드가 아닌 화면 전체가 세로로 움직인다 */
+@media (max-height: 420px) {
+  .hub-slide { align-items: safe center; overflow-y: auto; }
+}

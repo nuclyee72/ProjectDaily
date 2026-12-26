@@ -9,10 +9,14 @@
 
 ```
 ProjectDaily/                  ← 이 레포 (허브)
-├─ index.html                  ← 메인 화면. 카드 안에서 지난 퍼즐 · 자유 연습 모드 · 통계까지
+├─ index.html                  ← 메인 화면 뼈대 (다크 모드 먼저 적용 + 스크립트 · 스타일 불러오기)
+├─ main.js · main.css          ← 슬라이드 · 게임 카드 · 카드 안의 지난 퍼즐 · 자유 연습 모드 · 통계
+├─ games.json                  ← 게임 목록 (슬러그 · 폴더 · 사이트에 복사할 파일) — 허브 카드 순서도 이 순서
+├─ common/                     ← 게임 공통 파일 원본 (hub.js · dateUtil.js) — 허브도 같이 쓴다
 ├─ home.js · home.css          ← 홈 카드(#home): 프로필(아바타·닉네임·전체 기록) · 데일리 바로 시작 · 플레이 비율 · 최근 1주
 ├─ about.html · privacy.html   ← 소개 · 개인정보처리방침 (허브 카드 아래 링크, 공용 스타일 page.css)
 ├─ scripts/assemble-site.mjs   ← 허브 + 게임들을 배포용 사이트 하나로 조립
+├─ scripts/sync-common.mjs     ← common/ 을 각 게임에 복사 (--check: 같은지만 검사)
 ├─ tests/                      ← 브라우저 자동 테스트 (Playwright)
 ├─ .github/workflows/pages.yml ← 배포
 ├─ DailySudoku/                ← 서브모듈 → nuclyee72/DailySudoku
@@ -42,23 +46,58 @@ ProjectDaily/                  ← 이 레포 (허브)
 
 게임마다 `src/hub.js`(게임 공통 파일)와 `src/hubApi.js`가 있다 (농장은 허브 카드라 해당 없음).
 
+**허브는 게임의 저장 형식(localStorage 키 · 값 모양)을 모른다.** 카드에 필요한 건 전부 그 게임의 `src/hubApi.js`가 내보낸다.
+허브는 첫 화면에서 `games.json`을 읽고 게임마다 `hubApi.js`를 불러와 카드를 그린다 (불러오지 못한 게임은 그 판에서만 빠진다).
+
+| `hubApi.js` 내보내기 | 허브가 쓰는 곳 |
+|---|---|
+| `meta` — 제목 · 아이콘 · 첫 날짜 · 모드 · 데일리 카드(`open` 버튼 id · 설명) · 자유 연습 모드(`free`, 없으면 `freeOpen`) | 게임 카드 · 홈 |
+| `statsKey(mode)` — 통계 저장 키 (값은 `{ results: { [날짜]: { status } } }`) | 홈 전체 기록 · 농장 NP |
+| `status(date, mode)` → `{ text, kind: 'new'∣'playing'∣'solved'∣'failed' }` | 오늘의 퍼즐 배지 · 홈 동그라미 |
+| `calendar(mode)` → `(date) => { val, kind, bg? } ∣ null` | 지난 퍼즐 · 통계 달력 |
+| `stats` · `calendarShareText` · `todayShareText` | 통계 숫자 · 분포 · 공유 문구 |
+
+허브가 무거운 모듈까지 첫 화면에서 받지 않도록, `hubApi.js`는 공유 문구에만 필요한 모듈(판 계산 등)을 그 함수 안에서 `import()` 한다.
+
 | 허브에서 | 게임 주소 | 게임이 하는 일 |
 |---|---|---|
 | 오늘의 퍼즐 카드 · 스도쿠 자유 연습 | `?open=<랜딩 버튼 id>` | 그 버튼을 대신 눌러 바로 시작 |
 | 지난 퍼즐 → 날짜 · 모드 → 플레이 | `?archive=YYYY-MM-DD&mode=<모드>` | 그 퍼즐로 바로 시작 |
-| 자유 연습 → 모드 (삼각관계 · 워드십) | `?free=<모드>` | 그 모드로 바로 시작 |
-| 통계 | (이동 없음) | 허브가 `src/hubApi.js`를 불러 게임 통계창과 같은 계산으로 표시 |
+| 자유 연습 → 모드 (스도쿠 빼고) | `?free=<모드>` | 그 모드로 바로 시작 |
+| 통계 | (이동 없음) | 허브가 `hubApi.js`로 게임 통계창과 같은 계산을 해 표시 |
 
 - 허브에서 들어온 탭에서는 게임의 "메인 화면" · 지난 퍼즐 "뒤로" · 자유 연습 모드 취소가 허브로 돌아간다. 이때 방문 기록을 쌓지 않아서, 휴대폰 "뒤로"가 방금 나온 게임으로 되돌아가지 않는다.
 - 게임 주소로 직접 들어오면 스도쿠·삼각관계·흑백 지뢰찾기는 예전처럼 게임 자체 랜딩을 쓴다(왼쪽 위 "‹ 뒤로"는 허브로).
   워드십은 메인 화면이 허브 카드 하나 — 게임 주소로 바로 오면(허브의 `?open`·`?archive`·`?free` 없이) 허브 `#wordship`으로 보낸다. 게임 자체 랜딩은 로컬 개발(`npm run dev`)에서만.
-- 워드십 익스텐디드 카드 설명은 그날의 기믹 이름 (`hubApi.dailyDesc`).
-- 다크 모드는 허브·모든 게임이 같이 쓴다. 어디서 바꾸든 전부 같이 바뀐다 (`hub.js`의 `saveDarkMode`).
+- 다크 모드는 허브·모든 게임이 같이 쓴다. 어디서 바꾸든 전부 같이 바뀐다 (`common/hub.js`의 `saveDarkMode`, 허브도 이걸 부른다).
 - 플레이 기록(localStorage)은 도메인 단위라, 게임 레포의 예전 주소(`/DailySudoku/` 등)와 새 주소가 같이 쓴다.
+
+### 게임 공통 파일 (`common/`)
+
+`src/hub.js` · `src/daily/dateUtil.js`는 모든 게임이 같은 파일을 쓴다. **원본은 이 레포의 `common/`** 하나이고, 게임 쪽은 사본이다.
+
+1. `common/` 의 파일을 고친다
+2. `node scripts/sync-common.mjs` — 모든 게임에 복사
+3. 바뀐 게임 레포마다 커밋 · push, 이 레포도 커밋 · push
+
+`npm test`가 맨 먼저 `sync-common.mjs --check`로 사본이 원본과 같은지 본다 (줄바꿈 차이는 무시). 다르면 배포되지 않는다.
+
+### 게임을 하나 더 넣을 때
+
+1. 서브모듈로 추가 (`git submodule add -b main <url>`)
+2. `games.json`에 `{ slug, dir, files }` 한 줄
+3. 게임에 `src/hubApi.js`(위 표의 모양 그대로) · `node scripts/sync-common.mjs`로 공통 파일
+4. 새 게임의 다크 모드 키가 있으면 `common/hub.js`의 `DARK_KEYS`에 추가하고 다시 sync
+5. 게임 레포에 `notify-hub` (게임 배포 직후 허브 배포) + 시크릿 `HUB_DEPLOY_TOKEN`
+6. 테스트(`tests/`)의 게임 목록 · README
+
+카드 · 홈 · 농장 NP · 조립 · 통계는 위 목록에서 자동으로 따라온다.
+
+**순서 주의:** 배포는 게임 레포 main 최신을 받아 쓰므로, 허브가 `hubApi.js`의 새 내보내기를 쓰게 바꿀 때는 **게임 레포를 먼저 push**한다. 순서가 바뀌면 테스트가 실패해 배포가 멈춘다 (사이트는 그대로).
 
 ## 배포
 
-`pages.yml`이 배포 때마다 서브모듈을 각 게임 레포 `main` 최신으로 받아 조립한다. 그래서 이 레포에 기록된 서브모듈 커밋이 오래돼도 사이트는 항상 최신이다.
+`pages.yml`이 배포 때마다 서브모듈을 각 게임 레포 `main` 최신으로 받아 **테스트(`npm test`)를 돌리고, 모두 통과해야** 조립 · 배포한다. 그래서 이 레포에 기록된 서브모듈 커밋이 오래돼도 사이트는 항상 최신이고, 게임 쪽 변경이 허브와 안 맞으면 배포가 멈춰 사이트는 그 전 상태로 남는다 (퍼즐은 게임 레포가 며칠치를 미리 만들어 둔다). 실패하면 Actions 로그에서 `FAIL` 줄을 본다.
 
 배포가 도는 때:
 - **이 레포에 push**
@@ -68,7 +107,7 @@ ProjectDaily/                  ← 이 레포 (허브)
 
 ### 즉시 반영용 토큰 (`HUB_DEPLOY_TOKEN`)
 
-게임 레포가 다른 레포(이 레포)의 워크플로를 실행하려면 토큰이 필요하다. 게임 레포들에 시크릿 `HUB_DEPLOY_TOKEN`으로 들어 있다 (`DailyFarmingGame`은 `notify-hub.yml`이 같은 시크릿을 쓴다).
+게임 레포가 다른 레포(이 레포)의 워크플로를 실행하려면 토큰이 필요하다. 게임 레포들에 시크릿 `HUB_DEPLOY_TOKEN`으로 들어 있다 (`DailyFarmingGame` · `DailyBWSweeper`는 따로 배포하지 않아서 `notify-hub.yml`만 있고, 같은 시크릿을 쓴다).
 
 - 종류: fine-grained PAT · 저장소 `nuclyee72/ProjectDaily` 하나 · 권한 **Actions: Read and write**
 - 만료되면: 게임 배포 로그에 경고가 뜨고 허브는 6시간마다만 반영된다. 새로 만들어 각 레포에 다시 넣는다:
@@ -97,6 +136,8 @@ npm test             # 조립 → /ProjectDaily/ 경로로 로컬 서빙 → 브
 실제 사이트를 테스트하려면: `BASE=https://nuclyee72.github.io/ProjectDaily/ npm test`
 
 ### 테스트가 확인하는 것
+
+- `scripts/sync-common.mjs --check` — 게임마다 공통 파일 사본이 `common/` 원본과 같은지
 
 - `hub.test.cjs` — 스와이프 · 딥링크 · 지난 퍼즐(카드 안) → 게임 · "메인 화면" → 허브 · 뒤로가기 · 다크 모드 공유 · 직접 접속 · 아침 6시 날짜 갱신 · 소개/개인정보처리방침 링크
 - `stats.test.cjs` — 허브 통계가 게임 통계창과 같은지 (숫자 · 분포 · 달력 공유 문구 · 오늘 결과 공유 문구), 자유 연습 모드 고르기
