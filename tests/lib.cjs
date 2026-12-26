@@ -37,6 +37,13 @@ async function startSite() {
   return { base: `http://localhost:${server.address().port}/ProjectDaily/`, close: () => server.close() };
 }
 
+/**
+ * 허브가 다 그릴 때까지 — 허브는 games.json · 게임 hubApi를 불러온 뒤에 카드를 그려서 load 이벤트보다 늦을 수 있다.
+ * 허브 주소로 goto · reload 한 뒤엔 늘 부른다 (안 그러면 느린 기계에서 카드가 생기기 전에 검사하거나,
+ * 아직 농장을 만들기 전에 localStorage를 바꿔 넣어 그 값이 덮어써진다)
+ */
+const hubReady = (page) => page.waitForSelector('html[data-hub-ready]', { state: 'attached', timeout: 20000 });
+
 let failures = 0;
 function check(ok, msg) {
   console.log(`${ok ? 'PASS' : 'FAIL'}  ${msg}`);
@@ -47,4 +54,4 @@ function finish() {
   process.exitCode = failures ? 1 : 0;
 }
 
-module.exports = { chromium, startSite, check, finish, SHOTS };
+module.exports = { chromium, startSite, check, finish, hubReady, SHOTS };

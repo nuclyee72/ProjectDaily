@@ -486,6 +486,8 @@ refreshStatus();
 // 주소에 #이 없으면 홈부터 (농장은 홈 왼쪽)
 const start = SLIDES.indexOf(location.hash.slice(1));
 goTo(start < 0 ? SLIDES.indexOf('home') : start, false);
+// 다 그렸음 — 게임 hubApi를 불러온 뒤에 그리므로 load 이벤트보다 늦을 수 있다 (테스트가 이걸 기다린다)
+document.documentElement.dataset.hubReady = '';
 // 데일리 리셋(아침 6시) 순간에도 — 허브를 켜 둔 채 넘어가면 날짜·상태가 전날로 남지 않게
 (function scheduleResetRefresh() {
   setTimeout(() => { refreshStatus(); scheduleResetRefresh(); }, msUntilNextReset() + 1000);

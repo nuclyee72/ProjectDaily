@@ -1,6 +1,6 @@
 // 허브 ↔ 게임 전체 흐름: 메인 · 스와이프 · 딥링크 · 지난 퍼즐 · 통계 · 다크 모드 · 뒤로가기 · 직접 접속 · 아침 6시 갱신
 const path = require('path');
-const { chromium, startSite, check, finish, SHOTS } = require('./lib.cjs');
+const { chromium, startSite, check, finish, hubReady, SHOTS } = require('./lib.cjs');
 
 (async () => {
   const site = await startSite();
@@ -16,6 +16,7 @@ const { chromium, startSite, check, finish, SHOTS } = require('./lib.cjs');
 
   // 1. 허브
   await page.goto(BASE);
+  await hubReady(page);
   check((await page.locator('.hub-slide').count()) === 6, '허브: 농장 + 홈 + 게임 카드 4장');
   check(new URL(page.url()).hash === '#home', `첫 화면 = 홈 (${new URL(page.url()).hash})`);
   check((await page.locator('.daily-card-status').allTextContents()).every((t) => t === '플레이 전'), '허브: 상태 배지 모두 "플레이 전"');
@@ -59,6 +60,7 @@ const { chromium, startSite, check, finish, SHOTS } = require('./lib.cjs');
 
   // 4. 스도쿠 익스텐디드 → 확인창 → 허브
   await page.goto(BASE + '#sudoku');
+  await hubReady(page);
   await page.locator('#sudoku a.daily-card').nth(1).click();
   await page.waitForURL(/DailySudoku\/$/);
   await page.waitForFunction(() => !document.getElementById('game-screen').classList.contains('hidden'), null, { timeout: 15000 });
@@ -74,6 +76,7 @@ const { chromium, startSite, check, finish, SHOTS } = require('./lib.cjs');
   // 5. 지난 퍼즐 — 허브 카드 안에서 달력 → 날짜 골라 플레이 → 게임에서 그 퍼즐 → 메인 화면 = 허브
   for (const [slug, dir, modeLabel] of [['sudoku', 'DailySudoku', '익스텐디드'], ['trilateral', 'DailyTrilateral', '익스텐디드'], ['wordship', 'DailyWordship', '사자성어']]) {
     await page.goto(BASE + '#' + slug);
+    await hubReady(page);
     const card = page.locator(`#${slug} .landing-card`);
     const w0 = await card.evaluate((e) => e.getBoundingClientRect().width);
     await page.locator(`#${slug} .landing-btn`, { hasText: '지난 퍼즐' }).click();
@@ -112,6 +115,7 @@ const { chromium, startSite, check, finish, SHOTS } = require('./lib.cjs');
 
   // 7. 통계만 열기 → 닫으면 허브
   await page.goto(BASE + '#sudoku');
+  await hubReady(page);
   await page.locator('#sudoku .landing-mini-btn', { hasText: '통계' }).click();
   check(new URL(page.url()).pathname.endsWith('/ProjectDaily/') && await page.locator('#sudoku .stats-stack').isVisible(), '스도쿠: 통계 → 카드 안에서 열림');
   await page.locator('#sudoku .hub-back').click();
@@ -126,6 +130,7 @@ const { chromium, startSite, check, finish, SHOTS } = require('./lib.cjs');
   await page.goto(BASE + 'DailyWordship/');
   check(await page.evaluate(() => document.documentElement.getAttribute('data-theme')) !== 'dark', '게임에서 다크 모드 끄면 다른 게임도 꺼짐');
   await page.goto(BASE);
+  await hubReady(page);
   check(await page.evaluate(() => document.documentElement.getAttribute('data-theme')) !== 'dark', '게임에서 다크 모드 끄면 허브도 꺼짐');
 
   // 9. 새 탭에서 게임 주소로 직접 접속
@@ -136,6 +141,7 @@ const { chromium, startSite, check, finish, SHOTS } = require('./lib.cjs');
   // 워드십은 메인 화면이 허브 카드 하나 — 게임 주소로 바로 오면 허브 #wordship
   await p2.goto(BASE + 'DailyWordship/');
   await p2.waitForURL(/\/ProjectDaily\/#wordship$/);
+  await hubReady(p2);
   check(await p2.locator('#wordship .daily-card-status').first().isVisible(), '워드십 직접 접속 → 허브 #wordship 카드');
   const extDesc = await p2.locator('#wordship .daily-card-desc').nth(1).textContent();
   check(extDesc === '매일 바뀌는 기믹 2개 · 추측 35번', `허브 익스텐디드 카드 = 규칙 설명 (${extDesc})`);
@@ -143,6 +149,7 @@ const { chromium, startSite, check, finish, SHOTS } = require('./lib.cjs');
   await p2.waitForFunction(() => !document.getElementById('game-screen').classList.contains('hidden'), null, { timeout: 15000 });
   await p2.reload();
   await p2.waitForURL(/\/ProjectDaily\/#wordship$/);
+  await hubReady(p2);
   check(true, '워드십 게임에서 새로고침 → 허브 (진행은 저장돼 카드에서 이어 하기)');
   // 스도쿠·삼각관계는 지금처럼 게임 자체 랜딩, "‹ 뒤로" 링크
   await p2.goto(BASE + 'DailyTrilateral/');
@@ -167,6 +174,7 @@ const { chromium, startSite, check, finish, SHOTS } = require('./lib.cjs');
   const ctx3 = await browser.newContext({ viewport: { width: 1280, height: 800 } });
   const p3 = await ctx3.newPage();
   await p3.goto(BASE + '#sudoku');
+  await hubReady(p3);
   await p3.screenshot({ path: path.join(SHOTS, '10-hub-desktop.png') });
   await p3.keyboard.press('ArrowRight');
   await p3.waitForTimeout(600);
@@ -182,6 +190,7 @@ const { chromium, startSite, check, finish, SHOTS } = require('./lib.cjs');
   pp.on('pageerror', (e) => errors.push(e.message));
   for (const [text, file] of [['소개', 'about.html'], ['개인정보처리방침', 'privacy.html']]) {
     await pp.goto(BASE);
+    await hubReady(pp);
     await pp.locator('#sudoku .landing-footer a', { hasText: text }).click();
     await pp.waitForURL((u) => u.pathname.endsWith(`/ProjectDaily/${file}`));
     const r = await pp.evaluate(() => ({
@@ -202,6 +211,7 @@ const { chromium, startSite, check, finish, SHOTS } = require('./lib.cjs');
   const pr = await ctxR.newPage();
   await pr.clock.install({ time: new Date('2026-09-25T05:59:50+09:00') });
   await pr.goto(BASE);
+  await hubReady(pr);
   const d0 = await pr.locator('#sudoku .landing-date').textContent();
   await pr.clock.runFor(15000);
   const d1 = await pr.locator('#sudoku .landing-date').textContent();

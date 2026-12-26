@@ -1,7 +1,7 @@
 // 데일리 농장 카드 (#farm) — 허브 위치 · NP · 탐험 · 심기/수확 · 제작 · 요리(재료 칸)/판매 · 도감 12칸 · 상점 · 가방(작물 하나씩 · 기타 · 장신구 칸) · 가방 넘침 · 도움말 · 시즌 넘김.
 // 규칙 계산은 서브모듈 DailyFarmingGame/tests/engine.test.cjs가 보고, 여기선 화면에서 눌러서 그대로 되는지 본다. 시각은 page.clock, 난수는 고정.
 const path = require('path');
-const { chromium, startSite, check, finish, SHOTS } = require('./lib.cjs');
+const { chromium, startSite, check, finish, hubReady, SHOTS } = require('./lib.cjs');
 
 const NOW = new Date('2026-10-06T12:00:00+09:00');
 const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
@@ -55,6 +55,7 @@ function richState(now) {
     await p.addInitScript(fixRandom);
     if (seed) await p.addInitScript(seed);
     await p.goto(BASE + hash);
+    await hubReady(p);
     await p.waitForTimeout(200);
     return { ctx, p };
   }
@@ -105,6 +106,7 @@ function richState(now) {
     const { ctx, p } = await open(null);
     await p.keyboard.press('Escape'); // 시작 보상 안내 닫기
     await p.reload();
+    await hubReady(p);
     await p.waitForTimeout(300);
     const g1 = await p.evaluate(() => JSON.parse(localStorage.getItem('daily-farm:state')));
     check(!(await panelOpen(p)) && g1.inv.ticket === 10, '시작 보상은 시즌에 한 번 (다시 열어도 안 줌)');
@@ -146,6 +148,7 @@ function richState(now) {
     const { ctx, p } = await open(null);
     await p.evaluate(`localStorage.setItem('daily-farm:state', JSON.stringify((${richState.toString()})(Date.now())))`);
     await p.reload();
+    await hubReady(p);
     await p.waitForTimeout(300);
     check(await p.locator('#farm .farm-plot.is-ready').count() === 2 && await p.locator('#farm .farm-plot.is-locked').count() === 0, '밭 8칸 · 다 큰 칸 2');
     await shot(p, 'tab-farm');
@@ -190,8 +193,10 @@ function richState(now) {
     check(after.built.care === before + 1 && after.money === 12345 - 2900, `정성스레 2 만들기 → 돈 2,900 빠짐 (${after.money})`);
     await p.click('#farm .farm-seg button[data-seg="synth"]');
     await shot(p, 'tab-craft-synth');
+    // 바로 앞 수확에서 씨앗이 확률로 돌아올 수 있어(재사용 · 장신구) 처음 120개가 아니라 합성 직전 개수와 비교한다
+    const seedsBefore = await p.evaluate(() => JSON.parse(localStorage.getItem('daily-farm:state')).inv.seed[0]);
     await p.click('#farm .farm-item[data-synth="0"] .farm-btn');
-    check((await p.evaluate(() => JSON.parse(localStorage.getItem('daily-farm:state')).inv.seed[0])) === 120 - 8, '합성: 효율 증대 2 → 일반 씨앗 8개 → 고급 1개');
+    check((await p.evaluate(() => JSON.parse(localStorage.getItem('daily-farm:state')).inv.seed[0])) === seedsBefore - 8, '합성: 효율 증대 2 → 일반 씨앗 8개 → 고급 1개');
     // 요리: 재료 개수만큼 칸 (감자 수프 = 감자 2 · 양파 1 · 대파 1 → 4칸), 품질 높은 것부터 채워 둠, 칸을 눌러 바꿈
     await tab(p, 'cook');
     const tierColors = await p.locator('#farm .farm-body .farm-seg .farm-tier-word').evaluateAll((ws) => ws.map((w) => `${w.textContent}:${getComputedStyle(w).color}`));
@@ -335,6 +340,7 @@ function richState(now) {
       localStorage.setItem('daily-farm:state', JSON.stringify(s));
     });
     await p.reload();
+    await hubReady(p);
     await p.waitForTimeout(300);
     const alert = () => p.textContent('#farm .farm-panel .farm-alert');
     check((await panelTitle(p)) === '가방이 넘쳤어요' && (await alert()).includes('장신구가 3개') && await p.locator('#farm .farm-panel .farm-seg button[data-seg="gear"].active').count() === 1,
@@ -367,6 +373,7 @@ function richState(now) {
       localStorage.setItem('daily-farm:state', JSON.stringify(s));
     });
     await p.reload();
+    await hubReady(p);
     await p.waitForTimeout(300);
     check((await panelTitle(p)) === '가방이 넘쳤어요' && (await alert()).includes('작물이 5개'), `작물 1,005개 → 작물 칸을 펼친 가방 (${await alert()})`);
     const first = p.locator('#farm .farm-panel .farm-slot').first();
@@ -396,6 +403,7 @@ function richState(now) {
       localStorage.setItem('daily-farm:state', JSON.stringify(s));
     });
     await p.reload();
+    await hubReady(p);
     await p.waitForTimeout(300);
     const st = await p.evaluate(() => ({ s: JSON.parse(localStorage.getItem('daily-farm:state')), h: JSON.parse(localStorage.getItem('daily-farm:history')) }));
     check(st.s.season === '2026-10' && st.s.money === 0 && JSON.stringify(st.h) === JSON.stringify([{ season: '2026-09', done: 3, stars: 6, total: 12 }]), `시즌 넘김: history ${JSON.stringify(st.h)} · 새 시즌`);

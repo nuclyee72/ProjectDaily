@@ -1,7 +1,7 @@
 // 허브 카드의 메인·모든 하위 화면이 여러 화면 크기에서 카드 폭 그대로 · 스크롤 없이 들어가는지 (6줄 달 기준)
 // 농장 카드: 탭 6개 + 판(가방 5칸 · 장신구 칸 고르기 · NP · 심기 · 요리 · 도움말 8쪽 · 넘친 가방)이 본문 · 판 안에 넘치지 않는지 (물건이 많은 시즌 중반 기준)
 const path = require('path');
-const { chromium, startSite, check, finish, SHOTS } = require('./lib.cjs');
+const { chromium, startSite, check, finish, hubReady, SHOTS } = require('./lib.cjs');
 const SIZES = [[320, 480], [375, 548], [360, 640], [390, 664], [393, 700], [412, 780], [390, 844], [1280, 720], [1280, 600]];
 const VIEWS = [['메인', null], ['지난 퍼즐', null], ['자유 연습', null], ['통계', '달력'], ['통계', '분포']];
 (async () => {
@@ -24,6 +24,7 @@ const VIEWS = [['메인', null], ['지난 퍼즐', null], ['자유 연습', null
       localStorage.setItem('daily-farm:history', JSON.stringify([{ season: '2026-12', done: 6, stars: 18 }]));
     });
     await p.goto(BASE);
+    await hubReady(p);
     // 농장: 물건이 많은 state를 넣고 다시 연다
     await p.evaluate(() => {
       const E = window.DailyFarm.engine;
@@ -40,6 +41,7 @@ const VIEWS = [['메인', null], ['지난 퍼즐', null], ['자유 연습', null
       localStorage.setItem('daily-farm:state', JSON.stringify(s));
     });
     await p.reload();
+    await hubReady(p);
     {
       await p.evaluate(() => document.getElementById('farm').scrollIntoView({ behavior: 'instant', inline: 'start' }));
       const card = p.locator('#farm .landing-card');
@@ -84,6 +86,7 @@ const VIEWS = [['메인', null], ['지난 퍼즐', null], ['자유 연습', null
           localStorage.setItem('daily-farm:state', JSON.stringify(s));
         }, kind);
         await p.reload();
+        await hubReady(p);
         await p.evaluate(() => document.getElementById('farm').scrollIntoView({ behavior: 'instant', inline: 'start' }));
         await p.waitForTimeout(80);
         const r = await card.evaluate((c) => {

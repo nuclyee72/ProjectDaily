@@ -1,6 +1,6 @@
 // 허브 카드 안 통계 = 게임 통계창 (숫자 · 분포 · 달력 공유 문구 · 오늘 결과 공유 문구),
 // 자유 연습: 카드 안 모드 고르기 → 게임 바로 시작 → 메인 화면 = 허브
-const { chromium, startSite, check, finish } = require('./lib.cjs');
+const { chromium, startSite, check, finish, hubReady } = require('./lib.cjs');
 
 const TODAY = '2026-09-24';
 const SEED = {
@@ -61,6 +61,7 @@ const clip = (p) => p.evaluate(() => navigator.clipboard.readText());
     const errs = []; hp.on('pageerror', (e) => errs.push(e.message));
     await hp.clock.setFixedTime(new Date(`${TODAY}T12:00:00+09:00`));
     await hp.goto(`${BASE}#${g.slug}`);
+    await hubReady(hp);
     await hp.locator(`#${g.slug} .landing-mini-btn`, { hasText: '통계' }).click();
     check(new URL(hp.url()).pathname.endsWith('/ProjectDaily/') && await hp.locator(`#${g.slug} .stats-stack`).isVisible(), `${g.slug}: 통계 → 페이지 이동 없이 카드 안`);
     await hp.locator(`#${g.slug} .stats-stack .mode-tab`, { hasText: g.label }).click();
@@ -90,6 +91,7 @@ const clip = (p) => p.evaluate(() => navigator.clipboard.readText());
     const ctx = await newCtx(b); const p = await ctx.newPage();
     const errs = []; p.on('pageerror', (e) => errs.push(e.message));
     await p.goto(`${BASE}#${slug}`);
+    await hubReady(p);
     await p.locator(`#${slug} .landing-btn`, { hasText: '자유 연습' }).click();
     check(new URL(p.url()).pathname.endsWith('/ProjectDaily/') && await p.locator(`#${slug} .sub-title`).isVisible(), `${slug}: 자유 연습 → 카드 안에서 모드 고르기`);
     await p.locator(`#${slug} .hub-back`).click();

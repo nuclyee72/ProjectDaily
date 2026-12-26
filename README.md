@@ -137,6 +137,9 @@ npm test             # 조립 → /ProjectDaily/ 경로로 로컬 서빙 → 브
 
 ### 테스트가 확인하는 것
 
+허브는 `games.json` · 게임 `hubApi.js`를 불러온 뒤에 카드를 그려서 load 이벤트보다 늦을 수 있다 (다 그리면 `<html data-hub-ready>`).
+테스트에서 허브 주소로 `goto` · `reload` 한 뒤엔 늘 `await hubReady(page)` (`tests/lib.cjs`).
+
 - `scripts/sync-common.mjs --check` — 게임마다 공통 파일 사본이 `common/` 원본과 같은지
 
 - `hub.test.cjs` — 스와이프 · 딥링크 · 지난 퍼즐(카드 안) → 게임 · "메인 화면" → 허브 · 뒤로가기 · 다크 모드 공유 · 직접 접속 · 아침 6시 날짜 갱신 · 소개/개인정보처리방침 링크
